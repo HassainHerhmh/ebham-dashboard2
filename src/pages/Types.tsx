@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
   // رفع صورة للسيرفر مباشرة
   
-import { Plus, GripVertical } from "lucide-react";
+import { Plus, GripVertical, Trash2 } from "lucide-react";
 import api, { API_ORIGIN } from "../services/api";
 import EnglishFieldWithTranslate from "../components/EnglishFieldWithTranslate";
 
@@ -165,12 +165,9 @@ setImageColorUrl(t.image_color_url || "");
     formData.append("name_en", nameEn || "");
     formData.append("sort_order", String(sortOrder));
     if (image) formData.append("image", image);
-    if (imageUrl) formData.append("image_url", imageUrl);
-    if (imageOutlineUrl)
-  formData.append("image_outline_url", imageOutlineUrl);
-
-if (imageColorUrl)
-  formData.append("image_color_url", imageColorUrl);
+    formData.append("image_url", imageUrl || "");
+    formData.append("image_outline_url", imageOutlineUrl || "");
+    formData.append("image_color_url", imageColorUrl || "");
 
     try {
       const data = editId
@@ -186,6 +183,8 @@ if (imageColorUrl)
         setSortOrder(0);
         setImage(null);
         setImageUrl("");
+        setImageOutlineUrl("");
+        setImageColorUrl("");
         fetchTypes();
       } else {
         alert(data.message || "فشل الحفظ");
@@ -205,6 +204,26 @@ if (imageColorUrl)
       }
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  const clearTypeImage = async (
+    typeItem: TypeItem,
+    field: "image_outline_url" | "image_color_url"
+  ) => {
+    if (!window.confirm("هل تريد إزالة هذه الصورة من النوع؟ النوع يبقى بدون صورة.")) return;
+    try {
+      const formData = new FormData();
+      formData.append(field, "");
+      const data = await (api as any).types.updateType(typeItem.id, formData);
+      if (data.success) {
+        fetchTypes();
+      } else {
+        alert(data.message || "فشل إزالة الصورة");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("فشل إزالة الصورة");
     }
   };
 
@@ -289,22 +308,42 @@ if (imageColorUrl)
                   <td className="p-3" dir="ltr">{t.name_en || "—"}</td>
                   <td className="p-3 text-center">
                     {outlineSrc ? (
-                      <img
-                        src={outlineSrc}
-                        alt={`${t.name} بدون لون`}
-                        className="mx-auto h-14 w-14 rounded border bg-slate-50 object-contain"
-                      />
+                      <div className="relative mx-auto inline-block">
+                        <img
+                          src={outlineSrc}
+                          alt={`${t.name} بدون لون`}
+                          className="h-14 w-14 rounded border bg-slate-50 object-contain"
+                        />
+                        <button
+                          type="button"
+                          title="إزالة الصورة"
+                          onClick={() => clearTypeImage(t, "image_outline_url")}
+                          className="absolute -right-2 -top-2 rounded-full bg-red-500 p-1 text-white shadow"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
                     ) : (
                       <span className="text-slate-400">—</span>
                     )}
                   </td>
                   <td className="p-3 text-center">
                     {colorSrc ? (
-                      <img
-                        src={colorSrc}
-                        alt={`${t.name} ملونة`}
-                        className="mx-auto h-14 w-14 rounded border bg-slate-50 object-contain"
-                      />
+                      <div className="relative mx-auto inline-block">
+                        <img
+                          src={colorSrc}
+                          alt={`${t.name} ملونة`}
+                          className="h-14 w-14 rounded border bg-slate-50 object-contain"
+                        />
+                        <button
+                          type="button"
+                          title="إزالة الصورة"
+                          onClick={() => clearTypeImage(t, "image_color_url")}
+                          className="absolute -right-2 -top-2 rounded-full bg-red-500 p-1 text-white shadow"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
                     ) : (
                       <span className="text-slate-400">—</span>
                     )}
@@ -393,11 +432,20 @@ if (imageColorUrl)
     </label>
 
     {imageOutlineUrl && (
-      <img
-        src={imageOutlineUrl.startsWith("http") ? imageOutlineUrl : BASE_URL + imageOutlineUrl}
-        alt="معاينة بدون لون"
-        className="mx-auto mt-2 h-20 w-20 rounded border object-contain"
-      />
+      <div className="mt-2 flex flex-col items-center gap-2">
+        <img
+          src={imageOutlineUrl.startsWith("http") ? imageOutlineUrl : BASE_URL + imageOutlineUrl}
+          alt="معاينة بدون لون"
+          className="h-20 w-20 rounded border object-contain"
+        />
+        <button
+          type="button"
+          onClick={() => setImageOutlineUrl("")}
+          className="rounded bg-red-500 px-3 py-1 text-sm text-white"
+        >
+          إزالة الصورة
+        </button>
+      </div>
     )}
   </div>
 
@@ -424,11 +472,20 @@ if (imageColorUrl)
     </label>
 
     {imageColorUrl && (
-      <img
-        src={imageColorUrl.startsWith("http") ? imageColorUrl : BASE_URL + imageColorUrl}
-        alt="معاينة ملونة"
-        className="mx-auto mt-2 h-20 w-20 rounded border object-contain"
-      />
+      <div className="mt-2 flex flex-col items-center gap-2">
+        <img
+          src={imageColorUrl.startsWith("http") ? imageColorUrl : BASE_URL + imageColorUrl}
+          alt="معاينة ملونة"
+          className="h-20 w-20 rounded border object-contain"
+        />
+        <button
+          type="button"
+          onClick={() => setImageColorUrl("")}
+          className="rounded bg-red-500 px-3 py-1 text-sm text-white"
+        >
+          إزالة الصورة
+        </button>
+      </div>
     )}
   </div>
 </div>
